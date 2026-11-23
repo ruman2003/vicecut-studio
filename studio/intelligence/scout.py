@@ -221,6 +221,7 @@ def download_video(
     output_dir: str,
     output_filename: Optional[str] = None,
     max_duration_sec: int = 900,
+    download_section_sec: Optional[int] = 300,
 ) -> Optional[str]:
     """Download a video up to 1080p using yt-dlp.
 
@@ -228,7 +229,8 @@ def download_video(
         video_url: YouTube video URL
         output_dir: Destination directory
         output_filename: Optional custom filename (e.g. source.mp4)
-        max_duration_sec: Skip downloading if video exceeds this length
+        max_duration_sec: If video is longer than this, use section download
+        download_section_sec: Download only the first N seconds for long videos (saves GBs of bandwidth)
 
     Returns:
         Path to downloaded file or None on failure.
@@ -253,6 +255,7 @@ def download_video(
         "quiet": False,
         "no_warnings": True,
         "retries": 3,
+        "socket_timeout": 30,
     }
 
     try:
@@ -261,10 +264,14 @@ def download_video(
             info = ydl.extract_info(video_url, download=False)
             if info:
                 duration = info.get("duration") or 0
-                if max_duration_sec and duration > max_duration_sec:
-                    logger.warning(f"Video duration ({duration}s) exceeds limit ({max_duration_sec}s). Downloading anyway with format constraint.")
+                if max_duration_sec and duration > max_duration_sec and download_section_sec:
+                    logger.info(f"Video duration is {duration}s (> {max_duration_sec}s). Downloading optimized {download_section_sec}s segment for B-roll harvest.")
+                    ydl_opts["download_ranges"] = yt_dlp.utils.download_range_func(None, [(0, download_section_sec)])
 
-            res = ydl.download([video_url])
+            # Re-initialize with range opts if applied
+            with yt_dlp.YoutubeDL(ydl_opts) as download_ydl:
+                res = download_ydl.download([video_url])
+
             if res == 0:
                 # Find the produced file
                 if output_filename and os.path.exists(os.path.join(output_dir, output_filename)):

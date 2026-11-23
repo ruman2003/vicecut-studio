@@ -116,6 +116,8 @@ def serve_render(filename):
 @app.route("/trigger/movies", methods=["POST"])
 def trigger_movies():
     movie_name = request.form.get("movie_name", "").strip() or "latest blockbuster"
+    youtube_url = request.form.get("youtube_url", "").strip() or None
+    batch_count = request.form.get("batch_count", "1").strip()
     test_mode = request.form.get("test_mode") == "on"
 
     if pipeline_state.get("current_job"):
@@ -123,6 +125,10 @@ def trigger_movies():
         return redirect(url_for("index"))
 
     cmd = [sys.executable, str(BASE_DIR / "ops" / "run_movies.py"), "--movie", movie_name]
+    if youtube_url:
+        cmd.extend(["--url", youtube_url])
+    if batch_count and batch_count.isdigit() and int(batch_count) > 1:
+        cmd.extend(["--batch", str(int(batch_count))])
     if test_mode:
         cmd.append("--test")
 
@@ -130,13 +136,15 @@ def trigger_movies():
     thread.daemon = True
     thread.start()
 
-    flash(f"Triggered Movies pipeline for '{movie_name}' (test_mode={test_mode})", "success")
+    flash(f"Triggered Movies pipeline for '{movie_name}' (test_mode={test_mode}, batch={batch_count})", "success")
     return redirect(url_for("index"))
 
 
 @app.route("/trigger/travel", methods=["POST"])
 def trigger_travel():
     destination = request.form.get("destination", "").strip() or "Kashmir India"
+    youtube_url = request.form.get("youtube_url", "").strip() or None
+    batch_count = request.form.get("batch_count", "1").strip()
     test_mode = request.form.get("test_mode") == "on"
 
     if pipeline_state.get("current_job"):
@@ -144,6 +152,10 @@ def trigger_travel():
         return redirect(url_for("index"))
 
     cmd = [sys.executable, str(BASE_DIR / "ops" / "run_travel.py"), "--destination", destination]
+    if youtube_url:
+        cmd.extend(["--url", youtube_url])
+    if batch_count and batch_count.isdigit() and int(batch_count) > 1:
+        cmd.extend(["--batch", str(int(batch_count))])
     if test_mode:
         cmd.append("--test")
 
@@ -151,7 +163,7 @@ def trigger_travel():
     thread.daemon = True
     thread.start()
 
-    flash(f"Triggered Travel pipeline for '{destination}' (test_mode={test_mode})", "success")
+    flash(f"Triggered Travel pipeline for '{destination}' (test_mode={test_mode}, batch={batch_count})", "success")
     return redirect(url_for("index"))
 
 

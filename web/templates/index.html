@@ -111,8 +111,21 @@
                     <div class="card-body">
                         <form action="/trigger/movies" method="POST">
                             <div class="mb-3">
-                                <label for="movie_name" class="form-label">Movie Title / Search Query</label>
+                                <label for="movie_name" class="form-label">Movie Title</label>
                                 <input type="text" class="form-control" id="movie_name" name="movie_name" placeholder="e.g. Oppenheimer, Dune 2, Spider-Man" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="movie_url" class="form-label">YouTube Video URL <span class="text-muted">(Optional — paste direct link)</span></label>
+                                <input type="url" class="form-control" id="movie_url" name="youtube_url" placeholder="https://www.youtube.com/watch?v=...">
+                            </div>
+                            <div class="mb-3">
+                                <label for="movie_batch" class="form-label">Reels to Generate <span class="text-muted">(Batch slices from 1 video)</span></label>
+                                <select class="form-select bg-dark text-light border-secondary" id="movie_batch" name="batch_count">
+                                    <option value="1" selected>1 Reel (Top viral moment)</option>
+                                    <option value="3">3 Reels (Multi-part series)</option>
+                                    <option value="5">5 Reels (Deep library pack)</option>
+                                    <option value="10">10 Reels (1-Hour Full Breakdown)</option>
+                                </select>
                             </div>
                             <div class="form-check mb-3">
                                 <input class="form-check-input" type="checkbox" id="movie_test_mode" name="test_mode" checked>
@@ -136,8 +149,21 @@
                     <div class="card-body">
                         <form action="/trigger/travel" method="POST">
                             <div class="mb-3">
-                                <label for="destination" class="form-label">Destination / Search Query</label>
+                                <label for="destination" class="form-label">Destination Name</label>
                                 <input type="text" class="form-control" id="destination" name="destination" placeholder="e.g. Kashmir India, Swiss Alps, Kyoto Japan" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="travel_url" class="form-label">YouTube Video URL <span class="text-muted">(Optional — paste 1-hr vlog or drone video)</span></label>
+                                <input type="url" class="form-control" id="travel_url" name="youtube_url" placeholder="https://www.youtube.com/watch?v=...">
+                            </div>
+                            <div class="mb-3">
+                                <label for="travel_batch" class="form-label">Reels to Generate <span class="text-muted">(Batch scenic cuts from 1 video)</span></label>
+                                <select class="form-select bg-dark text-light border-secondary" id="travel_batch" name="batch_count">
+                                    <option value="1" selected>1 Reel (Top B-Roll cut)</option>
+                                    <option value="3">3 Reels (Scenic pack)</option>
+                                    <option value="5">5 Reels (Multi-scene package)</option>
+                                    <option value="10">10 Reels (1-Hour Full B-Roll Harvest)</option>
+                                </select>
                             </div>
                             <div class="form-check mb-3">
                                 <input class="form-check-input" type="checkbox" id="travel_test_mode" name="test_mode" checked>
