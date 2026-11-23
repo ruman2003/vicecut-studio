@@ -150,8 +150,8 @@ def find_movie_clips(movie_name: str, max_results: int = 10) -> List[Dict[str, A
             if not vid or vid in candidates:
                 continue
 
-            webpage_url = e.get("webpage_url") or e.get("url")
-            if webpage_url and not webpage_url.startswith("http"):
+            webpage_url = e.get("webpage_url") or e.get("url") or f"https://www.youtube.com/watch?v={vid}"
+            if not webpage_url.startswith("http"):
                 webpage_url = f"https://www.youtube.com/watch?v={vid}"
 
             score = _score_movie_clip(e, clean_name)
@@ -196,8 +196,8 @@ def find_travel_videos(destination: str, max_results: int = 10) -> List[Dict[str
             if not vid or vid in candidates:
                 continue
 
-            webpage_url = e.get("webpage_url") or e.get("url")
-            if webpage_url and not webpage_url.startswith("http"):
+            webpage_url = e.get("webpage_url") or e.get("url") or f"https://www.youtube.com/watch?v={vid}"
+            if not webpage_url.startswith("http"):
                 webpage_url = f"https://www.youtube.com/watch?v={vid}"
 
             score = _score_travel_video(e, clean_dest)
@@ -280,10 +280,10 @@ def download_video(
                 expected = os.path.join(output_dir, f"{vid}.mp4")
                 if os.path.exists(expected):
                     return expected
-                # Check directory for latest mp4
-                for f in os.listdir(output_dir):
-                    if f.endswith(".mp4"):
-                        return os.path.join(output_dir, f)
+                # Check directory for latest mp4 by modification time
+                mp4_files = [os.path.join(output_dir, f) for f in os.listdir(output_dir) if f.endswith(".mp4")]
+                if mp4_files:
+                    return max(mp4_files, key=os.path.getmtime)
     except Exception as exc:
         logger.error(f"Failed to download video {video_url}: {exc}")
 

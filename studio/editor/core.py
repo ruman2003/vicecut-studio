@@ -196,10 +196,10 @@ def make_vertical_1080(src: str, output: str) -> bool:
     """Convert any video (e.g. 16:9 widescreen) to 1080x1920 (9:16) with blurred background fill."""
     os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
 
-    # Filter creates a zoomed & blurred 1080x1920 background, then overlays scaled foreground
+    # Filter creates a zoomed & blurred 1080x1920 background, then overlays scaled foreground (ensuring even dimensions)
     filter_complex = (
         "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[bg];"
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease[fg];"
+        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[fg];"
         "[bg][fg]overlay=(W-w)/2:(H-h)/2[v]"
     )
 
@@ -310,7 +310,13 @@ def add_captions(
     draw_filters = []
     font_arg = _get_font_arg()
     for cap in captions_list:
-        text = cap.get("text", "").replace("'", "").replace(":", "")
+        text = (
+            cap.get("text", "")
+            .replace("\\", "")
+            .replace("'", "")
+            .replace(":", "")
+            .replace("%", r"\%")
+        )
         start = cap.get("start", 0.0)
         end = cap.get("end", 5.0)
         size = cap.get("fontsize", 48)
@@ -390,17 +396,39 @@ def add_outro_card(
         card_temp = f.name
 
     try:
-        clean_text = text.replace("'", "").replace(":", "")
+        clean_text = (
+            text.replace("\\", "")
+            .replace("'", "")
+            .replace(":", "")
+            .replace("%", r"\%")
+        )
         font_arg = _get_font_arg()
-        # Generate 2s black card with centered text
-        card_cmd = [
-            "-f", "lavfi",
-            "-i", f"color=c=black:s={w}x{h}:d={duration}:r=30",
-            "-vf", f"drawtext=text='{clean_text}'{font_arg}:fontcolor=white:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2",
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            card_temp,
-        ]
+        has_audio = meta.get("has_audio", False)
+
+        # Generate 2s black card with centered text (with matched silent audio if video has audio)
+        if has_audio:
+            card_cmd = [
+                "-f", "lavfi",
+                "-i", f"color=c=black:s={w}x{h}:d={duration}:r=30",
+                "-f", "lavfi",
+                "-i", f"anullsrc=r=44100:cl=stereo",
+                "-vf", f"drawtext=text='{clean_text}'{font_arg}:fontcolor=white:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2",
+                "-c:v", "libx264",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-pix_fmt", "yuv420p",
+                "-t", str(duration),
+                card_temp,
+            ]
+        else:
+            card_cmd = [
+                "-f", "lavfi",
+                "-i", f"color=c=black:s={w}x{h}:d={duration}:r=30",
+                "-vf", f"drawtext=text='{clean_text}'{font_arg}:fontcolor=white:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2",
+                "-c:v", "libx264",
+                "-pix_fmt", "yuv420p",
+                card_temp,
+            ]
         code, _, _ = run_ff(card_cmd)
         if code != 0:
             # Fallback: copy original

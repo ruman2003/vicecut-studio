@@ -19,6 +19,7 @@ app = Flask(__name__, template_folder="templates", static_folder="static")
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "vicecut-studio-local-key")
 
 # In-memory execution tracking
+pipeline_lock = threading.Lock()
 pipeline_state = {
     "status": "Idle",
     "last_run": None,
@@ -29,9 +30,10 @@ pipeline_state = {
 
 def run_job_async(cmd, job_name):
     global pipeline_state
-    pipeline_state["status"] = f"Running: {job_name}"
-    pipeline_state["current_job"] = job_name
-    pipeline_state["output_log"] = f"Started {job_name} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    with pipeline_lock:
+        pipeline_state["status"] = f"Running: {job_name}"
+        pipeline_state["current_job"] = job_name
+        pipeline_state["output_log"] = f"Started {job_name} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
     
     try:
         process = subprocess.Popen(
@@ -43,22 +45,26 @@ def run_job_async(cmd, job_name):
             shell=False
         )
         for line in process.stdout:
-            pipeline_state["output_log"] += line
-            if len(pipeline_state["output_log"]) > 10000:
-                pipeline_state["output_log"] = pipeline_state["output_log"][-10000:]
+            with pipeline_lock:
+                pipeline_state["output_log"] += line
+                if len(pipeline_state["output_log"]) > 10000:
+                    pipeline_state["output_log"] = pipeline_state["output_log"][-10000:]
         process.wait()
         
-        if process.returncode == 0:
-            pipeline_state["status"] = "Success"
-        else:
-            pipeline_state["status"] = f"Failed (exit code {process.returncode})"
+        with pipeline_lock:
+            if process.returncode == 0:
+                pipeline_state["status"] = "Success"
+            else:
+                pipeline_state["status"] = f"Failed (exit code {process.returncode})"
     except Exception as e:
-        pipeline_state["status"] = f"Error: {str(e)}"
-        pipeline_state["output_log"] += f"\nException: {str(e)}"
+        with pipeline_lock:
+            pipeline_state["status"] = f"Error: {str(e)}"
+            pipeline_state["output_log"] += f"\nException: {str(e)}"
     finally:
-        pipeline_state["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        pipeline_state["last_type"] = job_name
-        pipeline_state["current_job"] = None
+        with pipeline_lock:
+            pipeline_state["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            pipeline_state["last_type"] = job_name
+            pipeline_state["current_job"] = None
 
 
 def get_renders():
@@ -93,12 +99,14 @@ def index():
     renders = get_renders()
     last_render = renders[0] if renders else None
     queue_items = get_queue_items()
+    with pipeline_lock:
+        state_copy = dict(pipeline_state)
     return render_template(
         "index.html",
         renders=renders,
         last_render=last_render,
         queue_items=queue_items,
-        pipeline=pipeline_state
+        pipeline=state_copy
     )
 
 
@@ -169,8 +177,10 @@ def trigger_travel():
 
 @app.route("/api/status")
 def api_status():
+    with pipeline_lock:
+        state_copy = dict(pipeline_state)
     return jsonify({
-        "pipeline": pipeline_state,
+        "pipeline": state_copy,
         "renders_count": len(get_renders()),
         "queue_count": len(get_queue_items())
     })
