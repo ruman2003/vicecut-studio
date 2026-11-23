@@ -267,6 +267,23 @@ def add_music_track(
     return code == 0 and os.path.exists(output)
 
 
+def _get_font_arg() -> str:
+    """Return platform-appropriate fontfile argument for FFmpeg drawtext."""
+    candidates = [
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            escaped = p.replace(":", r"\:")
+            return f":fontfile='{escaped}'"
+    return ""
+
+
 def add_captions(
     video: str,
     captions_list: List[Dict[str, Any]],
@@ -291,6 +308,7 @@ def add_captions(
         return remove_audio(video, output)
 
     draw_filters = []
+    font_arg = _get_font_arg()
     for cap in captions_list:
         text = cap.get("text", "").replace("'", "").replace(":", "")
         start = cap.get("start", 0.0)
@@ -299,7 +317,7 @@ def add_captions(
         y = cap.get("y_pos", "(h-text_h)/2")
 
         draw_filters.append(
-            f"drawtext=text='{text}':fontcolor={font_color}:fontsize={size}:"
+            f"drawtext=text='{text}'{font_arg}:fontcolor={font_color}:fontsize={size}:"
             f"box=1:boxcolor=black@0.4:boxborderw=10:"
             f"x=(w-text_w)/2:y={y}:"
             f"enable='between(t,{start},{end})'"
@@ -373,11 +391,12 @@ def add_outro_card(
 
     try:
         clean_text = text.replace("'", "").replace(":", "")
+        font_arg = _get_font_arg()
         # Generate 2s black card with centered text
         card_cmd = [
             "-f", "lavfi",
             "-i", f"color=c=black:s={w}x{h}:d={duration}:r=30",
-            "-vf", f"drawtext=text='{clean_text}':fontcolor=white:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2",
+            "-vf", f"drawtext=text='{clean_text}'{font_arg}:fontcolor=white:fontsize=44:x=(w-text_w)/2:y=(h-text_h)/2",
             "-c:v", "libx264",
             "-pix_fmt", "yuv420p",
             card_temp,
