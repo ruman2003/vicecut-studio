@@ -1,0 +1,30 @@
+name: Pipeline Watchdog
+on:
+  workflow_run:
+    workflows: ["Movies Daily Reel Publisher", "Travel Daily Reel Publisher"]
+    types: [completed]
+
+jobs:
+  check-failure:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    env:
+      SMTP_HOST: smtp.gmail.com
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send failure alert
+        run: |
+          python -c "
+          from studio.publisher.alerts import send_alert
+          send_alert(
+              subject='[ViceCut Studio] Pipeline Failed',
+              body='Pipeline: ${{ github.event.workflow_run.name }}\nRun: ${{ github.event.workflow_run.html_url }}\nConclusion: ${{ github.event.workflow_run.conclusion }}',
+              level='ERROR'
+          )
+          "

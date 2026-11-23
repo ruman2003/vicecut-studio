@@ -1,0 +1,47 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Video Renders & Pipeline temp data (keep directory structure)
+data/renders/*
+!data/renders/.gitkeep
+data/queue/*
+!data/queue/.gitkeep
+data/done/*
+!data/done/.gitkeep
+data/downloads/*
+!data/downloads/.gitkeep
+data/temp/
+data/alerts.log
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

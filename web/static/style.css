@@ -1,0 +1,87 @@
+:root {
+    --bg-dark: #0f172a;
+    --card-dark: #1e293b;
+    --border-dark: #334155;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+}
+
+.navbar {
+    background-color: var(--card-dark) !important;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.card {
+    background-color: var(--card-dark);
+    border: 1px solid var(--border-dark);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+}
+
+.card-header {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border-dark);
+    font-weight: 600;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.form-control, .form-check-input {
+    background-color: #0b1120;
+    border: 1px solid var(--border-dark);
+    color: #f8fafc;
+}
+
+.form-control:focus {
+    background-color: #0b1120;
+    border-color: var(--accent);
+    color: #f8fafc;
+    box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25);
+}
+
+.badge-status {
+    font-size: 0.85rem;
+    padding: 0.4em 0.75em;
+    border-radius: 9999px;
+}
+
+.video-preview {
+    max-width: 100%;
+    border-radius: 8px;
+    background-color: #000;
+}
+
+.log-viewer {
+    background-color: #050914;
+    color: #10b981;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.85rem;
+    padding: 1rem;
+    border-radius: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    border: 1px solid var(--border-dark);
+}
+
+.table-dark {
+    --bs-table-bg: var(--card-dark);
+    --bs-table-border-color: var(--border-dark);
+}

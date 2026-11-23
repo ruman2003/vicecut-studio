@@ -1,0 +1,68 @@
+name: Travel Daily Reel Publisher
+on:
+  schedule:
+    - cron: "0 5 * * *"   # 10:30 AM IST (offset from movies to avoid conflict)
+    - cron: "0 9 * * *"   # 2:30 PM IST
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: 'Travel destination'
+        required: false
+        default: 'Kashmir India'
+      test_mode:
+        description: 'Test mode (no Instagram post)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: travel-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish-travel-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRAVEL_IG_TOKEN: ${{ secrets.TRAVEL_IG_TOKEN }}
+      TRAVEL_IG_ACCOUNT_ID: ${{ secrets.TRAVEL_IG_ACCOUNT_ID }}
+      INSTAGRAM_GRAPH_VERSION: v21.0
+      SMTP_HOST: smtp.gmail.com
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+      YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+      TEST_MODE: ${{ inputs.test_mode || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install FFmpeg + OpenCV deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libgl1
+      - name: Install dependencies
+        run: |
+          pip install --disable-pip-version-check -r requirements.txt
+      - name: Run travel pipeline
+        run: |
+          DEST="${{ inputs.destination || 'Kashmir India' }}"
+          if [ "$TEST_MODE" = "true" ]; then
+            python ops/run_travel.py --destination "$DEST" --test
+          else
+            python ops/run_travel.py --destination "$DEST"
+          fi
+      - name: Upload render artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: travel-reel-${{ github.run_id }}
+          path: data/renders/
+          retention-days: 7

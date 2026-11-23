@@ -1,0 +1,68 @@
+name: Movies Daily Reel Publisher
+on:
+  schedule:
+    - cron: "30 5 * * *"   # 11:00 AM IST (UTC+5:30 = UTC 05:30)
+    - cron: "30 9 * * *"   # 3:00 PM IST  (UTC+5:30 = UTC 09:30)
+  workflow_dispatch:
+    inputs:
+      movie_name:
+        description: 'Movie name to search for'
+        required: false
+        default: 'latest blockbuster'
+      test_mode:
+        description: 'Test mode (no Instagram post)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: movies-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish-movie-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MOVIES_IG_TOKEN: ${{ secrets.MOVIES_IG_TOKEN }}
+      MOVIES_IG_ACCOUNT_ID: ${{ secrets.MOVIES_IG_ACCOUNT_ID }}
+      INSTAGRAM_GRAPH_VERSION: v21.0
+      SMTP_HOST: smtp.gmail.com
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+      YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+      TEST_MODE: ${{ inputs.test_mode || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        run: |
+          pip install --disable-pip-version-check -r requirements.txt
+      - name: Run movies pipeline
+        run: |
+          MOVIE="${{ inputs.movie_name || 'latest 2026 blockbuster' }}"
+          if [ "$TEST_MODE" = "true" ]; then
+            python ops/run_movies.py --movie "$MOVIE" --test
+          else
+            python ops/run_movies.py --movie "$MOVIE"
+          fi
+      - name: Upload render artifact (for review)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: movie-reel-${{ github.run_id }}
+          path: data/renders/
+          retention-days: 7
